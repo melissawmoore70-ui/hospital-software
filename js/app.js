@@ -664,275 +664,325 @@
     });
   }
 
-  /* ==================================================== Encounter (single-page flow) */
+  /* ==================================================== Encounter (master-detail workspace) */
   function viewEncounter() {
     content.innerHTML = "";
-    var state = { patientId: null, patientName: "", visitId: null, orders: [], consultationFee: 0 };
+    var state = {
+      patients: [], selPatient: null, selVisitId: null,
+      orders: [], consultationFee: 0, pharmacyStock: []
+    };
 
-    var wrap = h("div", "encounter-wrap anim");
-    wrap.style.setProperty("--i", ".05s");
+    var layout = h("div", "encounter-layout anim");
+    layout.style.setProperty("--i", ".05s");
 
-    // ---- Section 1: Patient ----
-    var sec1 = card("section-card");
-    sec1.appendChild(cardHead("1 · Patient", "New patient or pick an existing one"));
-    var pf = document.createElement("div"); pf.className = "form-grid";
-    pf.appendChild(field("New patient name", input("p_name", "text", "Full name")));
-    pf.appendChild(field("Gender", select("p_gender", [["", "—"], ["Male", "Male"], ["Female", "Female"], ["Other", "Other"]] )));
-    pf.appendChild(field("Phone", input("p_phone", "tel", "03XX XXXXXXX")));
-    pf.appendChild(field("Or pick existing patient", select("p_existing", [["", "— select —"]])));
-    var pa = h("div", "form-actions");
-    pf.appendChild(pa);
-    sec1.appendChild(pf);
-    wrap.appendChild(sec1);
+    /* ============ LEFT: patient list ============ */
+    var left = h("div", "panel panel-left");
+    var lhead = h("div", "panel-head");
+    lhead.appendChild(h("h3", null, "Patients"));
+    var lsearch = input("psearch", "text", "Search name / MRN / phone");
+    lsearch.className = "panel-search";
+    lhead.appendChild(lsearch);
+    left.appendChild(lhead);
 
-    // ---- Section 2: Service ----
-    var sec2 = card("section-card");
-    sec2.appendChild(cardHead("2 · Service", "The encounter details"));
-    var sf = document.createElement("div"); sf.className = "form-grid";
-    sf.appendChild(field("Department", select("s_dept", [["", "—"], ["General", "General"], ["Cardiology", "Cardiology"], ["Orthopaedics", "Orthopaedics"], ["Pediatrics", "Pediatrics"]] )));
-    sf.appendChild(field("Doctor", input("s_doctor", "text", "Dr. name")));
-    sf.appendChild(field("Diagnosis", input("s_diag", "text", "Primary diagnosis")));
-    sf.appendChild(field("Consultation fee", input("s_fee", "number", "0")));
-    var sfa = h("div", "form-actions");
-    sf.appendChild(sfa);
-    sec2.appendChild(sf);
-    wrap.appendChild(sec2);
+    var newp = h("div", "new-patient");
+    newp.appendChild(h("span", "muted", "+ New patient: "));
+    var npInput = input("npname", "text", "Enter name and press Enter");
+    npInput.className = "np-input";
+    newp.appendChild(npInput);
+    left.appendChild(newp);
 
-    // ---- Section 3: Orders ----
-    var sec3 = card("section-card");
-    sec3.appendChild(cardHead("3 · Services & Orders", "Add medicine / lab / radiology, then dispense medicines"));
-    var of = document.createElement("div"); of.className = "form-grid";
-    of.appendChild(field("Type", select("o_type", [["medicine", "Medicine"], ["lab", "Lab"], ["radiology", "Radiology"]] )));
-    of.appendChild(field("Item name", input("o_name", "text", "e.g. Amoxicillin 500mg")));
-    of.appendChild(field("Dosage", input("o_dosage", "text", "e.g. 1 tablet twice daily")));
-    of.appendChild(field("Qty (for medicine)", input("o_qty", "number", "1")));
-    var ofa = h("div", "form-actions");
-    of.appendChild(ofa);
-    sec3.appendChild(of);
-    var owrap = h("div", "table-wrap");
-    var otb = document.createElement("tbody");
-    owrap.appendChild(makeTable(["Item", "Type", "Dosage", "Qty", "Price", "Dispense", "Remove"], otb));
-    sec3.appendChild(owrap);
-    wrap.appendChild(sec3);
+    var plist = h("div", "patient-list");
+    left.appendChild(plist);
+    layout.appendChild(left);
 
-    // ---- Section 4: Invoice ----
-    var sec4 = card("section-card");
-    sec4.appendChild(cardHead("4 · Invoice", "Review and generate the final bill"));
-    var iwrap = h("div", "table-wrap");
-    var itb = document.createElement("tbody");
-    iwrap.appendChild(makeTable(["Description", "Amount"], itb));
-    sec4.appendChild(iwrap);
-    var totalRow = h("div", "total-row");
-    totalRow.appendChild(h("span", "muted", "Total payable"));
-    totalRow.appendChild(h("span", "total-amount", "PKR 0"));
-    sec4.appendChild(totalRow);
-    var ia = h("div", "form-actions");
-    ia.appendChild(btn("Generate Invoice", "btn-primary", function () { finishEncounter(); }));
-    sec4.appendChild(ia);
-    wrap.appendChild(sec4);
+    /* ============ RIGHT: encounter workspace ============ */
+    var right = h("div", "panel panel-right");
+    var rhead = h("div", "panel-head panel-head-right");
+    rhead.appendChild(h("h3", null, "Encounter Workspace"));
+    rhead.appendChild(h("span", "panel-hint", "Select a patient · allocate services · generate invoice"));
+    right.appendChild(rhead);
 
-    content.appendChild(wrap);
+    var workspace = h("div", "workspace");
+    right.appendChild(workspace);
+    layout.appendChild(right);
 
-    /* ----- logic ----- */
-    // load existing patients for the pick list
-    fillPatientSelect(pf.querySelector("[name=p_existing]"), function () {
-      // auto-pick when a patient is chosen
-      pf.querySelector("[name=p_existing]").addEventListener("change", function (e) {
-        var pid = parseInt(e.target.value, 10);
-        if (!pid) { state.patientId = null; state.patientName = ""; return; }
-        var sel = e.target;
-        state.patientId = pid;
-        state.patientName = sel.options[sel.selectedIndex].text.split(" (")[0];
-        toast("Patient selected: " + state.patientName);
-      });
-    });
+    content.appendChild(layout);
 
-    // register new patient
-    pa.appendChild(btn("Register New Patient", "btn-secondary", function () {
-      var name = pf.querySelector("[name=p_name]").value.trim();
-      if (!name) { toast("Enter a patient name", "err"); return; }
-      postJSON("/api/patients", {
-        name: name,
-        gender: pf.querySelector("[name=p_gender]").value,
-        phone: pf.querySelector("[name=p_phone]").value
-      }).then(function (r) {
-        if (r.ok) {
-          state.patientId = r.data.id;
-          state.patientName = r.data.name;
-          toast("Patient registered — " + r.data.mrn);
-          refreshExistingPick();
-        } else toast(r.data.error || "Failed", "err");
-      });
-    }));
+    /* ---- workspace content ---- */
+    function renderWorkspace() {
+      workspace.innerHTML = "";
+      if (!state.selPatient) {
+        var empty = h("div", "workspace-empty");
+        empty.appendChild(h("div", "empty-icon", "+"));
+        empty.appendChild(h("p", "empty-title", "Select a patient to start"));
+        empty.appendChild(h("p", "muted", "Pick a patient from the left, or add a new one. Then allocate any service and generate the invoice — all from here."));
+        workspace.appendChild(empty);
+        return;
+      }
 
-    function refreshExistingPick() {
-      getJSON("/api/patients").then(function (rows) {
-        var sel = pf.querySelector("[name=p_existing]");
-        var cur = state.patientId;
-        sel.innerHTML = "";
-        var op0 = h("option", null, "— select —"); op0.value = ""; sel.appendChild(op0);
-        rows.forEach(function (p) {
-          var op = h("option", null, p.name + " (" + p.mrn + ")");
-          op.value = p.id; sel.appendChild(op);
-          if (cur === p.id) op.selected = true;
+      var p = state.selPatient;
+
+      var header = h("div", "patient-header");
+      header.appendChild(h("div", "ph-name", p.name));
+      var phmeta = h("div", "ph-meta");
+      phmeta.appendChild(h("span", "ph-mrn", p.mrn));
+      if (p.phone) phmeta.appendChild(h("span", "muted", p.phone));
+      if (p.gender) phmeta.appendChild(h("span", "muted", p.gender));
+      header.appendChild(phmeta);
+      workspace.appendChild(header);
+
+      var details = h("div", "details-row");
+      var df = document.createElement("div"); df.className = "form-grid";
+      df.appendChild(field("Department", select("d_dept", [["", "-"], ["General", "General"], ["Cardiology", "Cardiology"], ["Orthopaedics", "Orthopaedics"], ["Pediatrics", "Pediatrics"]] )));
+      df.appendChild(field("Doctor", input("d_doctor", "text", "Dr. name")));
+      df.appendChild(field("Diagnosis", input("d_diag", "text", "Primary diagnosis")));
+      df.appendChild(field("Consultation fee", input("d_fee", "number", "0")));
+      details.appendChild(df);
+      workspace.appendChild(details);
+
+      var palCard = card("section-card");
+      palCard.appendChild(cardHead("Available Services", "Click any service to allocate it to this patient"));
+      var palGrid = h("div", "palette-grid");
+      palGrid.appendChild(serviceTile("consultation", "Consultation", "0", "Add consultation fee"));
+      if (state.pharmacyStock.length) {
+        state.pharmacyStock.forEach(function (it) {
+          palGrid.appendChild(serviceTile("medicine:" + it.id, it.name, money(it.unit_price), "Stock: " + it.stock_qty, it.stock_qty <= 5));
+        });
+      } else {
+        palGrid.appendChild(serviceTile("medicine:__none", "No medicines in stock", "-", "Add stock in Pharmacy"));
+      }
+      palGrid.appendChild(serviceTile("lab", "Lab Test", "-", "Enter charge on allocate"));
+      palGrid.appendChild(serviceTile("radiology", "Radiology", "-", "Enter charge on allocate"));
+      palCard.appendChild(palGrid);
+      workspace.appendChild(palCard);
+
+      var allocCard = card("section-card");
+      allocCard.appendChild(cardHead("Allocated to " + p.name, "Services assigned to this patient"));
+      var awrap = h("div", "table-wrap");
+      var atb = document.createElement("tbody");
+      awrap.appendChild(makeTable(["Service", "Type", "Qty", "Price", "Status", "Remove"], atb));
+      allocCard.appendChild(awrap);
+      workspace.appendChild(allocCard);
+
+      var invCard = card("section-card invoice-card");
+      invCard.appendChild(cardHead("Invoice", "Live total - generate the final bill"));
+      var iwrap = h("div", "table-wrap");
+      var itb = document.createElement("tbody");
+      iwrap.appendChild(makeTable(["Description", "Amount"], itb));
+      invCard.appendChild(iwrap);
+      var totalRow = h("div", "total-row");
+      totalRow.appendChild(h("span", "muted", "Total payable"));
+      totalRow.appendChild(h("span", "total-amount", "PKR 0"));
+      invCard.appendChild(totalRow);
+      var ia = h("div", "form-actions");
+      ia.appendChild(btn("Generate Invoice", "btn-primary", function () { finishEncounter(); }));
+      invCard.appendChild(ia);
+      workspace.appendChild(invCard);
+
+      palGrid.querySelectorAll(".tile").forEach(function (tile) {
+        tile.addEventListener("click", function () {
+          allocateService(tile.dataset.key, atb, itb, totalRow, df);
         });
       });
+      df.querySelector("[name=d_fee]").addEventListener("input", function (e) {
+        state.consultationFee = parseFloat(e.target.value) || 0;
+        updateInvoice(itb, totalRow);
+      });
+      renderAllocated(atb, itb, totalRow);
     }
 
-    // start encounter once a patient is known
-    function ensureVisit() {
-      if (!state.patientId) { toast("Register or select a patient first", "err"); return false; }
-      if (!state.visitId) {
-        var fee = parseFloat(sf.querySelector("[name=s_fee]").value) || 0;
-        state.consultationFee = fee;
+    function ensureVisit(df) {
+      if (!state.selPatient) return false;
+      if (!state.selVisitId) {
+        state.consultationFee = parseFloat(df.querySelector("[name=d_fee]").value) || 0;
         postJSON("/api/visits", {
-          patient_id: state.patientId, visit_type: "OPD",
-          doctor: sf.querySelector("[name=s_doctor]").value,
-          department: sf.querySelector("[name=s_dept]").value,
-          diagnosis: sf.querySelector("[name=s_diag]").value
+          patient_id: state.selPatient.id, visit_type: "OPD",
+          doctor: df.querySelector("[name=d_doctor]").value,
+          department: df.querySelector("[name=d_dept]").value,
+          diagnosis: df.querySelector("[name=d_diag]").value
         }).then(function (r) {
-          if (r.ok) { state.visitId = r.data.id; toast("Encounter opened — you can add services now"); }
+          if (r.ok) { state.selVisitId = r.data.id; toast("Encounter opened for " + state.selPatient.name); }
           else toast(r.data.error || "Failed", "err");
         });
       }
       return true;
     }
 
-    // add an order + (for medicine) auto-dispense and capture price
-    ofa.appendChild(btn("Add Service", "btn-secondary", function () {
-      if (!ensureVisit()) return;
-      var name = of.querySelector("[name=o_name]").value.trim();
-      if (!name) { toast("Enter an item name", "err"); return; }
-      var type = of.querySelector("[name=o_type]").value;
-      var qty = parseInt(of.querySelector("[name=o_qty]").value, 10) || 1;
-      postJSON("/api/visits/" + state.visitId + "/orders", {
-        item_type: type, item_name: name, dosage: of.querySelector("[name=o_dosage]").value
-      }).then(function (ord) {
-        if (!ord.ok) { toast(ord.data.error || "Failed", "err"); return; }
-        var price = 0;
-        var dispensed = false;
-        if (type === "medicine") {
-          // find in stock and dispense
-          getJSON("/api/pharmacy/items").then(function (items) {
-            var match = null;
-            items.forEach(function (it) { if (it.name.toLowerCase() === name.toLowerCase()) match = it; });
-            if (!match) { toast("Medicine not in stock — add it in Pharmacy first", "err"); return; }
-            if (match.stock_qty < qty) { toast("Insufficient stock (" + match.stock_qty + " left)", "err"); return; }
-            postJSON("/api/pharmacy/dispense", { order_id: ord.data.id, item_id: match.id, qty: qty }).then(function (d) {
+    function allocateService(key, atb, itb, totalRow, df) {
+      if (!ensureVisit(df)) return;
+      var type, name, price = 0, itemId = null, qty = 1;
+      if (key === "consultation") {
+        type = "consultation"; name = "Consultation fee"; price = state.consultationFee;
+      } else if (key.indexOf("medicine:") === 0 && key !== "medicine:__none") {
+        var id = parseInt(key.split(":")[1], 10);
+        var it = null;
+        state.pharmacyStock.forEach(function (x) { if (x.id === id) it = x; });
+        if (!it) { toast("Item not found", "err"); return; }
+        if (it.stock_qty < qty) { toast("Insufficient stock", "err"); return; }
+        type = "medicine"; name = it.name; price = it.unit_price * qty; itemId = it.id;
+      } else if (key === "lab") {
+        type = "lab"; name = prompt("Enter lab test name:", "Blood Test");
+        if (!name) return;
+        price = parseFloat(prompt("Enter charge:", "0")) || 0;
+      } else if (key === "radiology") {
+        type = "radiology"; name = prompt("Enter radiology test:", "X-Ray");
+        if (!name) return;
+        price = parseFloat(prompt("Enter charge:", "0")) || 0;
+      }
+
+      if (type === "consultation") {
+        state.orders.push({ type: type, name: name, qty: 1, price: price, dispensed: true, order: null });
+        toast("Consultation added");
+      } else {
+        postJSON("/api/visits/" + state.selVisitId + "/orders", {
+          item_type: type, item_name: name, dosage: ""
+        }).then(function (ord) {
+          if (!ord.ok) { toast(ord.data.error || "Failed", "err"); return; }
+          if (type === "medicine") {
+            postJSON("/api/pharmacy/dispense", { order_id: ord.data.id, item_id: itemId, qty: qty }).then(function (d) {
               if (d.ok) {
-                price = match.unit_price * qty;
-                dispensed = true;
-                addOrderRow(ord.data, qty, price, dispensed);
+                state.orders.push({ type: type, name: name, qty: qty, price: price, dispensed: true, order: ord.data });
+                toast("Allocated & dispensed - " + name);
               } else toast(d.data.error || "Dispense failed", "err");
             });
-          });
-        } else {
-          // lab/radiology: ask a price
-          addOrderRow(ord.data, qty, 0, false);
-        }
-      });
-    }));
-
-    function addOrderRow(order, qty, price, dispensed) {
-      state.orders.push({ order: order, qty: qty, price: price, dispensed: dispensed });
-      var tr = h("tr", "anim");
-      tr.dataset.oid = order.id;
-      tr.appendChild(h("td", "patient-cell", order.item_name));
-      tr.appendChild(h("td", "muted-cell", order.item_type));
-      tr.appendChild(h("td", "muted-cell", order.dosage || "—"));
-      tr.appendChild(h("td", "muted-cell", String(qty)));
-      var ptd = h("td", "muted-cell", price > 0 ? money(price) : "—");
-      if (price > 0) ptd.className = "muted-cell";
-      tr.appendChild(ptd);
-      // dispense column
-      var dtd = h("td");
-      if (order.item_type === "medicine" && !dispensed) {
-        dtd.appendChild(btn("Dispense", "btn-sm", function () { dispenseMedicine(order, qty, tr, ptd); }));
-      } else if (dispensed) {
-        dtd.appendChild(h("span", "tag in-opd", "Dispensed"));
-      } else {
-        dtd.appendChild(h("span", "muted", "—"));
-      }
-      tr.appendChild(dtd);
-      // remove
-      var rtd = h("td");
-      rtd.appendChild(btn("✕", "btn-sm danger", function () {
-        state.orders = state.orders.filter(function (o) { return o.order.id !== order.id; });
-        tr.remove();
-        updateInvoice();
-      }));
-      tr.appendChild(rtd);
-      otb.appendChild(tr);
-      updateInvoice();
-    }
-
-    function dispenseMedicine(order, qty, tr, ptd) {
-      getJSON("/api/pharmacy/items").then(function (items) {
-        var match = null;
-        items.forEach(function (it) { if (it.name.toLowerCase() === order.item_name.toLowerCase()) match = it; });
-        if (!match) { toast("Medicine not in stock", "err"); return; }
-        if (match.stock_qty < qty) { toast("Insufficient stock", "err"); return; }
-        postJSON("/api/pharmacy/dispense", { order_id: order.id, item_id: match.id, qty: qty }).then(function (d) {
-            if (d.ok) {
-            var price = match.unit_price * qty;
-            ptd.textContent = money(price);
-            state.orders.forEach(function (o) { if (o.order.id === order.id) { o.price = price; o.dispensed = true; } });
-            var cell = tr.children[4];
-            cell.innerHTML = "";
-            cell.appendChild(h("span", "tag in-opd", "Dispensed"));
-            updateInvoice();
-            toast("Dispensed — PKR " + price);
-          } else toast(d.data.error || "Failed", "err");
+          } else {
+            state.orders.push({ type: type, name: name, qty: qty, price: price, dispensed: false, order: ord.data });
+            toast("Allocated - " + name);
+          }
+          renderAllocated(atb, itb, totalRow);
         });
-      });
+      }
+      renderAllocated(atb, itb, totalRow);
     }
 
-    function updateInvoice() {
+    function renderAllocated(atb, itb, totalRow) {
+      atb.innerHTML = "";
+      state.orders.forEach(function (o, i) {
+        var tr = h("tr", "anim");
+        tr.style.setProperty("--i", (i * 0.04) + "s");
+        tr.appendChild(h("td", "patient-cell", o.name));
+        tr.appendChild(h("td", "muted-cell", o.type));
+        tr.appendChild(h("td", "muted-cell", String(o.qty)));
+        tr.appendChild(h("td", "muted-cell", o.price > 0 ? money(o.price) : "-"));
+        var st = h("td");
+        if (o.type === "medicine" && o.dispensed) st.appendChild(h("span", "tag in-opd", "Dispensed"));
+        else if (o.type === "consultation") st.appendChild(h("span", "tag in-opd", "Fee"));
+        else st.appendChild(h("span", "tag pending", "Added"));
+        tr.appendChild(st);
+        var rt = h("td");
+        rt.appendChild(btn("x", "btn-sm danger", function () {
+          state.orders.splice(i, 1);
+          renderAllocated(atb, itb, totalRow);
+        }));
+        tr.appendChild(rt);
+        atb.appendChild(tr);
+      });
+      if (!state.orders.length) {
+        atb.appendChild(h("tr")).appendChild(h("td", "empty-row", "No services allocated yet - click a service above."));
+      }
+      updateInvoice(itb, totalRow);
+    }
+
+    function updateInvoice(itb, totalRow) {
       itb.innerHTML = "";
-      // consultation
-      var cr = h("tr");
-      cr.appendChild(h("td", "patient-cell", "Consultation"));
-      cr.appendChild(h("td", "muted-cell", money(state.consultationFee)));
-      itb.appendChild(cr);
-      // orders
       state.orders.forEach(function (o) {
         var tr = h("tr");
-        tr.appendChild(h("td", "muted-cell", o.order.item_name + (o.dispensed ? " (dispensed)" : "")));
-        tr.appendChild(h("td", "muted-cell", o.price > 0 ? money(o.price) : "—"));
+        tr.appendChild(h("td", "muted-cell", o.name));
+        tr.appendChild(h("td", "muted-cell", o.price > 0 ? money(o.price) : "-"));
         itb.appendChild(tr);
       });
-      var total = state.consultationFee + state.orders.reduce(function (s, o) { return s + (o.price || 0); }, 0);
+      if (!state.orders.length) itb.appendChild(h("tr")).appendChild(h("td", "empty-row", "Nothing yet."));
+      var total = state.orders.reduce(function (s, o) { return s + (o.price || 0); }, 0);
       totalRow.querySelector(".total-amount").textContent = money(total);
     }
 
     function finishEncounter() {
-      if (!state.patientId) { toast("No patient selected", "err"); return; }
-      if (!state.visitId) { toast("Open the encounter first (add a service)", "err"); return; }
-      var total = state.consultationFee + state.orders.reduce(function (s, o) { return s + (o.price || 0); }, 0);
-      var items = [{ description: "Consultation", amount: state.consultationFee }];
-      state.orders.forEach(function (o) {
-        if (o.price > 0) items.push({ description: o.order.item_name, amount: o.price });
+      if (!state.selPatient) { toast("Select a patient first", "err"); return; }
+      if (!state.selVisitId) { toast("Allocate a service first", "err"); return; }
+      var total = state.orders.reduce(function (s, o) { return s + (o.price || 0); }, 0);
+      var items = state.orders.filter(function (o) { return o.price > 0; }).map(function (o) {
+        return { description: o.name, amount: o.price };
       });
       postJSON("/api/bills", {
-        visit_id: state.visitId, patient_id: state.patientId,
+        visit_id: state.selVisitId, patient_id: state.selPatient.id,
         total: total, paid: 0, status: "unpaid", items: items
       }).then(function (r) {
         if (r.ok) {
-          toast("Invoice generated — bill #" + r.data.id + ", " + money(total));
-          // reset the encounter for next patient
-          state.orders = []; state.visitId = null; state.patientId = null; state.patientName = "";
-          otb.innerHTML = ""; updateInvoice();
-          pf.querySelector("[name=p_existing]").value = "";
+          toast("Invoice generated - bill #" + r.data.id + ", " + money(total));
+          state.orders = []; state.selVisitId = null;
+          renderWorkspace();
+          renderPatientList();
         } else toast(r.data.error || "Failed", "err");
       });
     }
 
-    // auto-update fee when consultation fee changes
-    sf.querySelector("[name=s_fee]").addEventListener("input", function (e) {
-      state.consultationFee = parseFloat(e.target.value) || 0;
-      updateInvoice();
+    function renderPatientList() {
+      plist.innerHTML = "";
+      if (!state.patients.length) {
+        plist.appendChild(h("p", "muted list-empty", "No patients yet. Add one above."));
+        return;
+      }
+      state.patients.forEach(function (p) {
+        var item = h("div", "patient-item" + (state.selPatient && state.selPatient.id === p.id ? " active" : ""));
+        var top = h("div", "pi-top");
+        top.appendChild(h("span", "pi-name", p.name));
+        top.appendChild(h("span", "pi-mrn", p.mrn));
+        var meta = h("div", "pi-meta");
+        var bits = [];
+        if (p.phone) bits.push(p.phone);
+        if (p.gender) bits.push(p.gender);
+        meta.appendChild(h("span", "muted", bits.join(" - ") || "-"));
+        item.appendChild(top);
+        item.appendChild(meta);
+        item.addEventListener("click", function () { selectPatient(p); });
+        plist.appendChild(item);
+      });
+    }
+
+    function selectPatient(p) {
+      state.selPatient = p;
+      state.orders = []; state.selVisitId = null; state.consultationFee = 0;
+      renderPatientList();
+      renderWorkspace();
+    }
+
+    function loadPatients(q) {
+      getJSON("/api/patients?q=" + encodeURIComponent(q || "")).then(function (rows) {
+        state.patients = rows;
+        renderPatientList();
+      });
+    }
+
+    lsearch.addEventListener("input", function (e) { loadPatients(e.target.value.trim()); });
+
+    npInput.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        var name = npInput.value.trim();
+        if (!name) return;
+        postJSON("/api/patients", { name: name }).then(function (r) {
+          if (r.ok) {
+            npInput.value = "";
+            loadPatients(lsearch.value.trim());
+            selectPatient(r.data);
+            toast("Patient added - " + r.data.mrn);
+          } else toast(r.data.error || "Failed", "err");
+        });
+      }
     });
-    updateInvoice();
+
+    getJSON("/api/pharmacy/items").then(function (items) { state.pharmacyStock = items; });
+    loadPatients("");
+    renderWorkspace();
+  }
+
+  function serviceTile(key, name, price, sub, lowStock) {
+    var tile = h("button", "tile" + (lowStock ? " tile-low" : ""));
+    tile.type = "button";
+    tile.dataset.key = key;
+    tile.appendChild(h("span", "tile-name", name));
+    tile.appendChild(h("span", "tile-price", price));
+    if (sub) tile.appendChild(h("span", "tile-sub muted", sub));
+    return tile;
   }
 
   /* ---------- shared builders ---------- */
