@@ -503,6 +503,26 @@ body {
 /* ---------------- misc ---------------- */
 .low-stock { color: #b91c1c !important; font-weight: 700; }
 
+/* ---------------- Encounter single-page flow ---------------- */
+.encounter-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+.section-card { scroll-margin-top: 80px; }
+.total-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px 4px 4px;
+  margin-top: 8px;
+  border-top: 2px solid var(--border);
+}
+.total-amount { font-size: 24px; font-weight: 700; color: var(--accent); }
+.btn.danger { color: var(--danger); border-color: #fecaca; }
+.btn.danger:hover { background: #fef2f2; border-color: var(--danger); }
+.encounter-wrap .form-actions { margin-top: 6px; }
+
 /* ---------------- Animations (JS-gated, subtle) ---------- */
 @keyframes fadeUp { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
