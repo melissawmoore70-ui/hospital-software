@@ -1,330 +1,739 @@
 /* ============================================================
-   MediCare HMS — Dashboard logic
-   Framework-free. All data below is placeholder content that
-   stands in for the production API of the hospital system.
+   MediCare HMS — Phase 1 frontend
+   Router + module views for the paperless loop:
+   Dashboard, Patients, OPD, Pharmacy, Billing, Admissions, Registers
    ============================================================ */
 (function () {
   "use strict";
 
-  /* ---------- Placeholder data (minimal) ---------- */
-  var DATA = {
-    days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
-    flow: {
-      opd: [212, 228, 236, 251, 268],
-      ipd: [24, 26, 25, 29, 32]
-    },
-    revenue: [
-      { name: "OPD", value: 412 },
-      { name: "Pharmacy", value: 296 },
-      { name: "IPD", value: 358 }
-    ],
-    wards: [
-      { name: "ICU", occupied: 16, total: 20 },
-      { name: "General Ward", occupied: 71, total: 80 },
-      { name: "Maternity", occupied: 24, total: 40 }
-    ],
-    kpis: [
-      { label: "Patients Today", value: "1,247", icon: icUser, bar: "var(--accent)", soft: "var(--accent-soft)",
-        delta: "+8.2%", dir: "up" },
-      { label: "IPD Admissions", value: "35", icon: icBed, bar: "var(--accent-2)", soft: "var(--accent-soft)",
-        delta: "+6", dir: "up" },
-      { label: "Revenue", value: "PKR 1.24M", icon: icBill, bar: "var(--ok)", soft: "rgba(16,185,129,0.14)",
-        delta: "+11.4%", dir: "up" },
-      { label: "Bed Occupancy", value: "80%", icon: icChart, bar: "var(--warn)", soft: "rgba(245,158,11,0.14)",
-        delta: "41 free", dir: "flat" }
-    ],
-    patients: [
-      { mrn: "MRN-10431", name: "Ayesha Khan", dept: "OPD", doctor: "Dr. N. Zafar", status: "in-opd" },
-      { mrn: "MRN-10430", name: "Umar Farooq", dept: "IPD · Ward 4", doctor: "Dr. S. Ahmed", status: "admitted" },
-      { mrn: "MRN-10429", name: "Sana Malik", dept: "Laboratory", doctor: "Dr. R. Iqbal", status: "pending" }
-    ],
-    appts: [
-      { time: "08:30", patient: "Sana Malik", doctor: "Dr. N. Zafar — Cardiology" },
-      { time: "09:15", patient: "Bilal Ahmed", doctor: "Dr. K. Anwar — Orthopaedics" },
-      { time: "10:00", patient: "Ayesha Khan", doctor: "Dr. R. Iqbal — General" }
-    ]
-  };
+  document.body.classList.add("js-anim");
 
-  /* ---------- Inline icon SVGs ---------- */
-  function icUser() {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c.8-3.2 3-5 6-5s5.2 1.8 6 5"/><path d="M16 4.7a3.4 3.4 0 0 1 0 6.7"/><path d="M18.2 15.5c1.9.8 3 2.3 3.5 4.5"/></svg>';
-  }
-  function icBed() {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V7"/><path d="M3 12h18v6"/><path d="M3 15.5h18"/><path d="M21 12V9.5A2.5 2.5 0 0 0 18.5 7H13v5"/></svg>';
-  }
-  function icBill() {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4L5 21z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg>';
-  }
-  function icChart() {
-    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M22 20H2"/></svg>';
-  }
+  var API = ""; // same origin
+  var content = document.getElementById("content");
+  var pageTitle = document.getElementById("pageTitle");
+  var nav = document.getElementById("nav");
+  var toastEl = document.getElementById("toast");
+  var toastTimer = null;
 
-  var STATUS_LABEL = {
-    "in-opd": "In OPD", admitted: "Admitted", pending: "Pending", discharged: "Discharged"
-  };
+  var MODULES = [
+    { id: "dashboard", label: "Dashboard", icon: icGrid },
+    { id: "patients", label: "Patients", icon: icUser },
+    { id: "opd", label: "OPD", icon: icClinic },
+    { id: "pharmacy", label: "Pharmacy", icon: icPill },
+    { id: "billing", label: "Billing", icon: icBill },
+    { id: "admissions", label: "Admissions", icon: icBed },
+    { id: "registers", label: "Registers", icon: icRegister }
+  ];
 
-  /* ---------- DOM helpers ---------- */
-  function el(id) { return document.getElementById(id); }
+  /* ---------- icons ---------- */
+  function svg(paths) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" ' +
+           'stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+  }
+  function icGrid()  { return svg('<rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/>'); }
+  function icUser()  { return svg('<circle cx="9" cy="8" r="3.4"/><path d="M3 20c.8-3.2 3-5 6-5s5.2 1.8 6 5"/><path d="M16 4.7a3.4 3.4 0 0 1 0 6.7"/><path d="M18.2 15.5c1.9.8 3 2.3 3.5 4.5"/>'); }
+  function icClinic(){ return svg('<path d="M3 18V7"/><path d="M3 12h18v6"/><path d="M3 15.5h18"/><path d="M21 12V9.5A2.5 2.5 0 0 0 18.5 7H13v5"/>'); }
+  function icPill()  { return svg('<path d="M10.6 2.9 20.7 13a5.1 5.1 0 0 1-7.2 7.2L3.4 10.1a5.1 5.1 0 0 1 7.2-7.2z"/><path d="M8.6 8.6l6.8 6.8"/>'); }
+  function icBill()  { return svg('<path d="M5 3h14v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4L5 21z"/><path d="M9 8h6"/><path d="M9 12h6"/>'); }
+  function icBed()   { return svg('<path d="M3 18V7"/><path d="M3 12h18v6"/><path d="M3 15.5h18"/><path d="M21 12V9.5A2.5 2.5 0 0 0 18.5 7H13v5"/>'); }
+  function icRegister(){return svg('<path d="M5 3h14v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4L5 21z"/><path d="M8 8h6"/><path d="M8 12h6"/><path d="M8 16h4"/>'); }
+
+  /* ---------- helpers ---------- */
   function h(tag, cls, text) {
-    var node = document.createElement(tag);
-    if (cls) node.className = cls;
-    if (text !== undefined) node.textContent = text;
-    return node;
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+  function toast(msg, kind) {
+    toastEl.textContent = msg;
+    toastEl.className = "toast show " + (kind || "ok");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { toastEl.className = "toast"; }, 2600);
+  }
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function money(n) { return "PKR " + (Number(n) || 0).toLocaleString(); }
+  function getJSON(url) {
+    return fetch(API + url).then(function (r) { return r.json(); });
+  }
+  function postJSON(url, body) {
+    return fetch(API + url, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body)
+    }).then(function (r) { return r.json().then(function (d) { return { ok: r.ok, data: d }; }); });
   }
 
-  /* ---------- KPI cards ---------- */
-  function renderKpis() {
-    var grid = el("kpiGrid");
-    DATA.kpis.forEach(function (k) {
-      var card = h("article", "kpi");
-      card.style.setProperty("--bar", k.bar);
-      card.style.setProperty("--icon-soft", k.soft);
-
-      var top = h("div", "kpi-top");
-      var icon = h("div", "kpi-icon");
-      icon.innerHTML = k.icon();
-      top.appendChild(h("span", "kpi-label", k.label));
-      top.appendChild(icon);
-
-      card.appendChild(top);
-      card.appendChild(h("div", "kpi-value", k.value));
-
-      var delta = h("div", "kpi-delta " + k.dir);
-      delta.textContent = (k.dir === "up" ? "▲ " : k.dir === "down" ? "▼ " : "• ") + k.delta;
-      card.appendChild(delta);
-      card.classList.add("anim");
-      card.style.setProperty("--i", (i * 0.06) + "s");
-      grid.appendChild(card);
+  /* ---------- nav ---------- */
+  function renderNav(active) {
+    nav.innerHTML = "";
+    MODULES.forEach(function (m) {
+      var a = h("a", "nav-item" + (m.id === active ? " active" : ""), m.label);
+      a.href = "#" + m.id;
+      a.innerHTML = m.icon() + "<span>" + m.label + "</span>";
+      a.addEventListener("click", function (e) {
+        e.preventDefault();
+        location.hash = m.id;
+      });
+      nav.appendChild(a);
     });
   }
 
-  /* ---------- Patient flow: grouped bars, pure SVG ---------- */
-  function renderFlowChart() {
-    var host = el("flowChart");
-    var W = 720, H = 240, padL = 42, padB = 30, padT = 14, padR = 8;
+  /* ---------- shared bits ---------- */
+  function card(cls) { return h("div", "card " + (cls || "")); }
+  function field(labelText, inputNode) {
+    var f = h("div", "field");
+    f.appendChild(h("label", null, labelText));
+    f.appendChild(inputNode);
+    return f;
+  }
+  function input(name, type, placeholder, cls) {
+    var i = document.createElement("input");
+    i.type = type || "text";
+    i.name = name;
+    i.placeholder = placeholder || "";
+    if (cls) i.className = cls;
+    return i;
+  }
+  function select(name, options) {
+    var s = document.createElement("select");
+    s.name = name;
+    options.forEach(function (o) {
+      var op = document.createElement("option");
+      op.value = o[0]; op.textContent = o[1];
+      s.appendChild(op);
+    });
+    return s;
+  }
+  function btn(text, cls, fn) {
+    var b = h("button", "btn " + (cls || "btn-primary"), text);
+    b.addEventListener("click", fn);
+    return b;
+  }
+
+  /* ==================================================== dashboard */
+  function viewDashboard() {
+    content.innerHTML = "";
+    var kpiGrid = h("section", "kpi-grid");
+    content.appendChild(kpiGrid);
+
+    getJSON("/api/stats").then(function (s) {
+      var items = [
+        { label: "Patients", value: s.patients_total, bar: "var(--accent)", soft: "var(--accent-soft)", icon: icUser },
+        { label: "OPD Today", value: s.opd_today, bar: "var(--accent-2)", soft: "var(--accent-soft)", icon: icClinic },
+        { label: "IPD Admitted", value: s.ipd_admitted, bar: "var(--ok)", soft: "rgba(16,185,129,0.14)", icon: icBed },
+        { label: "Revenue", value: money(s.revenue), bar: "var(--warn)", soft: "rgba(245,158,11,0.14)", icon: icBill }
+      ];
+      items.forEach(function (it, i) {
+        var c = h("article", "kpi anim");
+        c.style.setProperty("--i", (i * 0.06) + "s");
+        c.style.setProperty("--bar", it.bar);
+        c.style.setProperty("--icon-soft", it.soft);
+        var top = h("div", "kpi-top");
+        var ic = h("div", "kpi-icon"); ic.innerHTML = it.icon();
+        top.appendChild(h("span", "kpi-label", it.label));
+        top.appendChild(ic);
+        c.appendChild(top);
+        c.appendChild(h("div", "kpi-value", String(it.value)));
+        kpiGrid.appendChild(c);
+      });
+    }).catch(function () {
+      kpiGrid.appendChild(h("p", "muted", "Stats unavailable — start the backend (python3 app.py)."));
+    });
+
+    var row = h("section", "grid-row row-charts");
+    var flow = card("chart-card anim"); flow.style.setProperty("--i", ".15s");
+    flow.appendChild(cardHead("Patient Flow", "OPD visits — last 7 days"));
+    flow.appendChild(h("div", "chart-wrap", ""));
+    row.appendChild(flow);
+
+    var occ = card("occupancy-card anim"); occ.style.setProperty("--i", ".2s");
+    occ.appendChild(cardHead("Admissions", "Current inpatients"));
+    occ.appendChild(h("div", "occupancy-total", "")).appendChild(h("span", "big", "0")).appendChild(h("span", "muted", " admitted"));
+    occ.appendChild(h("div", "ward-list", ""));
+    row.appendChild(occ);
+    content.appendChild(row);
+
+    getJSON("/api/stats").then(function (s) {
+      occ.querySelector(".big").textContent = s.ipd_admitted;
+    });
+    getJSON("/api/admissions").then(function (rows) {
+      var list = occ.querySelector(".ward-list");
+      var admitted = rows.filter(function (r) { return r.status === "admitted"; });
+      admitted.forEach(function (a, i) {
+        var w = h("div", "ward anim");
+        w.style.setProperty("--i", (i * 0.08) + "s");
+        var top = h("div", "ward-top");
+        top.appendChild(h("span", null, a.patient_name + " — " + (a.ward || "—")));
+        top.appendChild(h("span", "pct", a.bed || "—"));
+        var bar = h("div", "bar");
+        var fill = document.createElement("i");
+        fill.style.width = "0%";
+        bar.appendChild(fill);
+        w.appendChild(top); w.appendChild(bar);
+        list.appendChild(w);
+        requestAnimationFrame(function () { requestAnimationFrame(function () { fill.style.width = "70%"; }); });
+      });
+      if (!admitted.length) list.appendChild(h("p", "muted", "No current admissions."));
+    });
+
+    getJSON("/api/registers/opd").then(function (rows) {
+      var recent = rows.slice(0, 7);
+      drawFlow(flow.querySelector(".chart-wrap"), recent);
+    });
+  }
+
+  function drawFlow(host, rows) {
+    var W = 720, H = 230, padL = 42, padB = 28, padT = 14, padR = 8;
     var innerW = W - padL - padR, innerH = H - padB - padT;
-    var groups = DATA.days.length;
-    var max = 300;
-    var groupW = innerW / groups;
-    var barW = Math.min(26, groupW / 3.4);
-
-    var svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    var svgNS = "http://www.w3.org/2000/svg";
+    var svg = document.createElementNS(svgNS, "svg");
     svg.setAttribute("viewBox", "0 0 " + W + " " + H);
-    svg.setAttribute("preserveAspectRatio", "xMidYMid meet");
-
-    // grid + Y labels
+    var max = Math.max(10, rows.length);
     for (var g = 0; g <= 4; g++) {
-      var yVal = Math.round(max * (1 - g / 4));
       var y = padT + (innerH * g) / 4;
-      var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
-      line.setAttribute("x1", padL); line.setAttribute("x2", W - padR);
-      line.setAttribute("y1", y); line.setAttribute("y2", y);
-      line.setAttribute("stroke", "rgba(100,116,139,0.16)");
-      svg.appendChild(line);
-      var lab = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      lab.setAttribute("x", padL - 8); lab.setAttribute("y", y + 4);
-      lab.setAttribute("text-anchor", "end");
-      lab.setAttribute("fill", "#94a3b8");
-      lab.setAttribute("font-size", "10");
-      lab.textContent = yVal;
-      svg.appendChild(lab);
+      var ln = document.createElementNS(svgNS, "line");
+      ln.setAttribute("x1", padL); ln.setAttribute("x2", W - padR);
+      ln.setAttribute("y1", y); ln.setAttribute("y2", y);
+      ln.setAttribute("stroke", "rgba(100,116,139,0.16)");
+      svg.appendChild(ln);
     }
-
-    DATA.days.forEach(function (day, i) {
-      var cx = padL + groupW * i + groupW / 2;
-      var h1 = (DATA.flow.opd[i] / max) * innerH;
-      var h2 = (DATA.flow.ipd[i] / max) * innerH;
-
-      var bar1 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      bar1.setAttribute("x", cx - barW - 4); bar1.setAttribute("y", padT + innerH - h1);
-      bar1.setAttribute("width", barW); bar1.setAttribute("height", h1);
-      bar1.setAttribute("rx", 4);
-      bar1.setAttribute("fill", "#0ea5e9");
-      bar1.classList.add("grow-bar");
-      bar1.style.setProperty("--d", (i * 0.08 + 0.1) + "s");
-      svg.appendChild(bar1);
-
-      var bar2 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
-      bar2.setAttribute("x", cx + 4); bar2.setAttribute("y", padT + innerH - h2);
-      bar2.setAttribute("width", barW); bar2.setAttribute("height", h2);
-      bar2.setAttribute("rx", 4);
-      bar2.setAttribute("fill", "#7dd3fc");
-      bar2.classList.add("grow-bar");
-      bar2.style.setProperty("--d", (i * 0.08 + 0.15) + "s");
-      svg.appendChild(bar2);
-
-      var xl = document.createElementNS("http://www.w3.org/2000/svg", "text");
-      xl.setAttribute("x", cx); xl.setAttribute("y", H - 10);
-      xl.setAttribute("text-anchor", "middle");
-      xl.setAttribute("fill", "#94a3b8");
-      xl.setAttribute("font-size", "11");
-      xl.textContent = day;
-      svg.appendChild(xl);
+    var bw = Math.min(40, innerW / Math.max(1, rows.length) - 12);
+    rows.forEach(function (r, i) {
+      var cx = padL + (innerW * (i + 0.5)) / rows.length;
+      var hh = (innerH * 0.8) / max;
+      var bar = document.createElementNS(svgNS, "rect");
+      bar.setAttribute("x", cx - bw / 2); bar.setAttribute("y", padT + innerH - hh);
+      bar.setAttribute("width", bw); bar.setAttribute("height", hh);
+      bar.setAttribute("rx", 5); bar.setAttribute("fill", "#0ea5e9");
+      bar.classList.add("grow-bar");
+      bar.style.setProperty("--d", (i * 0.08 + 0.1) + "s");
+      svg.appendChild(bar);
+      var lab = document.createElementNS(svgNS, "text");
+      lab.setAttribute("x", cx); lab.setAttribute("y", H - 10);
+      lab.setAttribute("text-anchor", "middle");
+      lab.setAttribute("fill", "#94a3b8"); lab.setAttribute("font-size", "11");
+      lab.textContent = (r.created_at || "").slice(5, 10);
+      svg.appendChild(lab);
     });
-
     host.appendChild(svg);
   }
 
-  /* ---------- Bed occupancy ---------- */
-  function renderOccupancy() {
-    var occupied = 0, total = 0;
-    var list = el("wardList");
-    DATA.wards.forEach(function (w) {
-      occupied += w.occupied; total += w.total;
-      var row = h("div", "ward");
-      var pct = Math.round((w.occupied / w.total) * 100);
-      var top = h("div", "ward-top");
-      top.appendChild(h("span", null, w.name + " — " + w.occupied + "/" + w.total));
-      top.appendChild(h("span", "pct", pct + "%"));
-      var bar = h("div", "bar" + (pct >= 90 ? " high" : ""));
-      var fill = document.createElement("i");
-      fill.style.width = "0%";
-      bar.appendChild(fill);
-      row.appendChild(top); row.appendChild(bar);
-      row.classList.add("anim");
-      row.style.setProperty("--i", (i * 0.08) + "s");
-      list.appendChild(row);
-      (function (f, p) {
-        requestAnimationFrame(function () {
-          requestAnimationFrame(function () { f.style.width = p + "%"; });
+  /* ==================================================== patients */
+  function viewPatients() {
+    content.innerHTML = "";
+    var form = card("anim"); form.style.setProperty("--i", ".05s");
+    form.appendChild(cardHead("Register a New Patient", "Auto-generated MRN on save"));
+    var f = document.createElement("div");
+    f.className = "form-grid";
+    f.appendChild(field("Name *", input("name", "text", "Full name")));
+    f.appendChild(field("Gender", select("gender", [["", "—"], ["Male", "Male"], ["Female", "Female"], ["Other", "Other"]])));
+    f.appendChild(field("Date of Birth", input("dob", "date")));
+    f.appendChild(field("Phone", input("phone", "tel", "03XX XXXXXXX")));
+    f.appendChild(field("Address", input("address", "text", "Street, city")));
+    f.appendChild(h("div", "form-actions"));
+    form.appendChild(f);
+    content.appendChild(form);
+
+    var listCard = card("anim"); listCard.style.setProperty("--i", ".15s");
+    listCard.appendChild(cardHead("Patient Records", "Search by name, MRN or phone"));
+    listCard.appendChild(h("div", "table-wrap", ""));
+    content.appendChild(listCard);
+    var tbody = document.createElement("tbody");
+    listCard.querySelector(".table-wrap").appendChild(makeTable(["MRN", "Name", "Gender", "Phone", "Registered"], tbody));
+    renderPatientList(tbody, "");
+
+    var actions = f.querySelector(".form-actions");
+    actions.appendChild(btn("Save Patient", "btn-primary", function () {
+      var name = f.querySelector("[name=name]").value.trim();
+      if (!name) { toast("Name is required", "err"); return; }
+      postJSON("/api/patients", {
+        name: name,
+        gender: f.querySelector("[name=gender]").value,
+        dob: f.querySelector("[name=dob]").value,
+        phone: f.querySelector("[name=phone]").value,
+        address: f.querySelector("[name=address]").value
+      }).then(function (r) {
+        if (r.ok) { toast("Patient registered — " + r.data.mrn); renderPatientList(tbody, ""); }
+        else toast(r.data.error || "Failed", "err");
+      });
+    }));
+  }
+
+  function renderPatientList(tbody, q) {
+    getJSON("/api/patients?q=" + encodeURIComponent(q)).then(function (rows) {
+      tbody.innerHTML = "";
+      if (!rows.length) {
+        var tr = h("tr"); tr.appendChild(h("td", "empty-row", "No patients found. Register one above.")); tbody.appendChild(tr);
+        return;
+      }
+      rows.forEach(function (p, i) {
+        var tr = h("tr", "anim"); tr.style.setProperty("--i", (i * 0.04) + "s");
+        tr.appendChild(h("td", "mrn", p.mrn));
+        tr.appendChild(h("td", "patient-cell", p.name));
+        tr.appendChild(h("td", "muted-cell", p.gender || "—"));
+        tr.appendChild(h("td", "muted-cell", p.phone || "—"));
+        tr.appendChild(h("td", "muted-cell", p.created_at ? p.created_at.slice(0, 10) : "—"));
+        tr.style.cursor = "pointer";
+        tr.addEventListener("click", function () { openPatient(p.id); });
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  function openPatient(pid) {
+    getJSON("/api/patients/" + pid).then(function (data) {
+      var p = data.patient;
+      var modal = h("div", "modal-backdrop");
+      var box = h("div", "modal");
+      box.appendChild(h("h3", null, p.name + " — " + p.mrn));
+      var dl = h("div", "detail-list");
+      [["Gender", p.gender], ["DOB", p.dob], ["Phone", p.phone], ["Address", p.address]].forEach(function (kv) {
+        if (kv[1]) { var r = h("div", "detail-row"); r.appendChild(h("span", "muted", kv[0])); r.appendChild(h("span", null, kv[1])); dl.appendChild(r); }
+      });
+      box.appendChild(dl);
+      box.appendChild(h("h4", null, "Visit history"));
+      var vt = h("div", "table-wrap");
+      var tb = document.createElement("tbody");
+      vt.appendChild(makeTable(["Date", "Type", "Doctor", "Status", "Diagnosis"], tb));
+      if (!data.visits.length) vt.appendChild(h("p", "muted", "No visits yet."));
+      else data.visits.forEach(function (v) {
+        var tr = h("tr");
+        tr.appendChild(h("td", "muted-cell", (v.created_at || "").slice(0, 10)));
+        tr.appendChild(h("td", v.visit_type));
+        tr.appendChild(h("td", "muted-cell", v.doctor || "—"));
+        tr.appendChild(h("td", "muted-cell", v.status));
+        tr.appendChild(h("td", "muted-cell", v.diagnosis || "—"));
+        tb.appendChild(tr);
+      });
+      box.appendChild(vt);
+      var close = btn("Close", "btn-secondary", function () { document.body.removeChild(modal); });
+      box.appendChild(h("div", "form-actions")).appendChild(close);
+      modal.appendChild(box);
+      modal.addEventListener("click", function (e) { if (e.target === modal) document.body.removeChild(modal); });
+      document.body.appendChild(modal);
+    });
+  }
+
+  /* ==================================================== OPD */
+  function viewOPD() {
+    content.innerHTML = "";
+    var form = card("anim"); form.style.setProperty("--i", ".05s");
+    form.appendChild(cardHead("Open OPD Visit", "Select a patient and record the encounter"));
+    var f = document.createElement("div"); f.className = "form-grid";
+    f.appendChild(field("Patient *", select("patient", [["", "— select —"]])));
+    f.appendChild(field("Department", select("department", [["", "—"], ["General", "General"], ["Cardiology", "Cardiology"], ["Orthopaedics", "Orthopaedics"], ["Pediatrics", "Pediatrics"]] )));
+    f.appendChild(field("Doctor", input("doctor", "text", "Dr. name")));
+    f.appendChild(field("Diagnosis", input("diagnosis", "text", "Primary diagnosis")));
+    f.appendChild(field("Notes", input("notes", "text", "Optional notes")));
+    var act = h("div", "form-actions"); f.appendChild(act);
+    form.appendChild(f);
+    content.appendChild(form);
+
+    fillPatientSelect(f.querySelector("[name=patient]"), function () {
+      act.innerHTML = "";
+      act.appendChild(btn("Start OPD Visit", "btn-primary", function () {
+        var pid = parseInt(f.querySelector("[name=patient]").value, 10);
+        if (!pid) { toast("Select a patient", "err"); return; }
+        postJSON("/api/visits", {
+          patient_id: pid, visit_type: "OPD",
+          doctor: f.querySelector("[name=doctor]").value,
+          department: f.querySelector("[name=department]").value,
+          diagnosis: f.querySelector("[name=diagnosis]").value,
+          notes: f.querySelector("[name=notes]").value
+        }).then(function (r) {
+          if (r.ok) { toast("OPD visit started"); startOrders(r.data.id, r.data); }
+          else toast(r.data.error || "Failed", "err");
         });
-      })(fill, pct);
+      }));
     });
-    var pctAll = Math.round((occupied / total) * 100);
-    el("bedsOccupied").textContent = occupied;
-    el("bedsTotal").textContent = total;
-    el("occupancyPill").textContent = pctAll + "%";
-  }
 
-  /* ---------- Revenue donut ---------- */
-  function renderDonut() {
-    var total = DATA.revenue.reduce(function (s, r) { return s + r.value; }, 0);
-    var colors = ["#0ea5e9", "#38bdf8", "#60a5fa", "#7dd3fc"];
-    var R = 72, r = 46, cx = 85, cy = 85;
-    var svgNS = "http://www.w3.org/2000/svg";
-    var svg = document.createElementNS(svgNS, "svg");
-    svg.setAttribute("viewBox", "0 0 170 170");
-
-    var angle = -Math.PI / 2;
-    DATA.revenue.forEach(function (seg, i) {
-      var frac = seg.value / total;
-      var a2 = angle + frac * Math.PI * 2;
-      var large = frac > 0.5 ? 1 : 0;
-      var p1 = polar(cx, cy, R, angle);
-      var p2 = polar(cx, cy, R, a2);
-      var p3 = polar(cx, cy, r, a2);
-      var p4 = polar(cx, cy, r, angle);
-      var d = "M" + p1 + " A" + R + "," + R + " 0 " + large + " 1 " + p2 +
-              " L" + p3 + " A" + r + "," + r + " 0 " + large + " 0 " + p4 + " Z";
-      var path = document.createElementNS(svgNS, "path");
-      path.setAttribute("d", d);
-      path.setAttribute("fill", colors[i]);
-      path.classList.add("donut-seg");
-      path.style.setProperty("--d", (i * 0.1) + "s");
-      svg.appendChild(path);
-      angle = a2;
-    });
-    var center = document.createElementNS(svgNS, "text");
-    center.setAttribute("x", cx); center.setAttribute("y", cy - 6);
-    center.setAttribute("text-anchor", "middle");
-    center.setAttribute("fill", "#0f172a");
-    center.setAttribute("font-size", "15");
-    center.setAttribute("font-weight", "700");
-    center.classList.add("donut-center");
-    center.textContent = "PKR " + (total / 1000).toFixed(1) + "M";
-    svg.appendChild(center);
-    var center2 = document.createElementNS(svgNS, "text");
-    center2.setAttribute("x", cx); center2.setAttribute("y", cy + 12);
-    center2.setAttribute("text-anchor", "middle");
-    center2.setAttribute("fill", "#64748b");
-    center2.setAttribute("font-size", "9.5");
-    center2.classList.add("donut-center");
-    center2.style.setProperty("animation-delay", "0.65s");
-    center2.textContent = "TODAY";
-    svg.appendChild(center2);
-
-    el("donutChart").appendChild(svg);
-
-    var legend = el("donutLegend");
-    DATA.revenue.forEach(function (seg, i) {
-      var li = h("li");
-      li.appendChild(h("i", "dot")).style.background = colors[i];
-      li.appendChild(h("span", null, seg.name));
-      li.appendChild(h("span", "amt", "PKR " + seg.value + "K"));
-      legend.appendChild(li);
+    var recent = card("anim"); recent.style.setProperty("--i", ".15s");
+    recent.appendChild(cardHead("Recent OPD Visits", "Latest encounters"));
+    recent.appendChild(h("div", "table-wrap", ""));
+    content.appendChild(recent);
+    var tb2 = document.createElement("tbody");
+    recent.querySelector(".table-wrap").appendChild(makeTable(["Date", "Patient", "Doctor", "Diagnosis", "Status"], tb2));
+    getJSON("/api/registers/opd").then(function (rows) {
+      rows.slice(0, 20).forEach(function (r) {
+        var tr = h("tr");
+        tr.appendChild(h("td", "muted-cell", (r.created_at || "").slice(0, 10)));
+        tr.appendChild(h("td", "patient-cell", r.name));
+        tr.appendChild(h("td", "muted-cell", r.doctor || "—"));
+        tr.appendChild(h("td", "muted-cell", r.diagnosis || "—"));
+        tr.appendChild(h("td", "muted-cell", r.status));
+        tb2.appendChild(tr);
+      });
     });
   }
 
-  function polar(cx, cy, radius, angle) {
-    return (cx + radius * Math.cos(angle)).toFixed(2) + "," + (cy + radius * Math.sin(angle)).toFixed(2);
-  }
-
-  /* ---------- Patient table + search ---------- */
-  function renderPatients(filter) {
-    var tbody = el("patientTable").querySelector("tbody");
-    tbody.textContent = "";
-    var q = (filter || "").trim().toLowerCase();
-    var shown = 0;
-    DATA.patients.forEach(function (p) {
-      if (q && (p.mrn + " " + p.name + " " + p.dept + " " + p.doctor).toLowerCase().indexOf(q) === -1) return;
-      var tr = document.createElement("tr");
-      tr.classList.add("anim");
-      tr.style.setProperty("--i", (shown * 0.05) + "s");
-      tr.appendChild(h("td", "mrn", p.mrn));
-      tr.appendChild(h("td", "patient-cell", p.name));
-      tr.appendChild(h("td", "muted-cell", p.dept));
-      tr.appendChild(h("td", "muted-cell", p.doctor));
-      var td = h("td");
-      td.appendChild(h("span", "tag " + p.status, STATUS_LABEL[p.status]));
-      tr.appendChild(td);
-      tbody.appendChild(tr);
-      shown++;
+  function startOrders(vid, visit) {
+    var modal = h("div", "modal-backdrop");
+    var box = h("div", "modal");
+    box.appendChild(h("h3", null, "Orders — Visit #" + vid));
+    var f = document.createElement("div"); f.className = "form-grid";
+    f.appendChild(field("Item type", select("item_type", [["medicine", "Medicine"], ["lab", "Lab"], ["radiology", "Radiology"]] )));
+    f.appendChild(field("Item name", input("item_name", "text", "e.g. Amoxicillin 500mg")));
+    f.appendChild(field("Dosage", input("dosage", "text", "e.g. 1 tablet twice daily")));
+    f.appendChild(h("div", "form-actions"));
+    box.appendChild(f);
+    var owrap = h("div", "table-wrap");
+    var otb = document.createElement("tbody");
+    owrap.appendChild(makeTable(["Item", "Type", "Dosage"], otb));
+    box.appendChild(h("h4", null, "Orders added"));
+    box.appendChild(owrap);
+    var close = btn("Finish Visit", "btn-primary", function () {
+      postJSON("/api/bills", {
+        visit_id: vid, patient_id: visit.patient_id,
+        total: 0, paid: 0, status: "unpaid",
+        items: [{ description: "OPD consultation", amount: 0 }]
+      }).then(function () { document.body.removeChild(modal); toast("Visit completed — bill created"); });
     });
-    el("emptyRow").hidden = shown > 0;
+    f.querySelector(".form-actions").appendChild(btn("Add Order", "btn-secondary", function () {
+      var name = f.querySelector("[name=item_name]").value.trim();
+      if (!name) { toast("Item name required", "err"); return; }
+      postJSON("/api/visits/" + vid + "/orders", {
+        item_type: f.querySelector("[name=item_type]").value,
+        item_name: name, dosage: f.querySelector("[name=dosage]").value
+      }).then(function (r) {
+        if (r.ok) {
+          toast("Order added");
+          var tr = h("tr");
+          tr.appendChild(h("td", "patient-cell", r.data.item_name));
+          tr.appendChild(h("td", "muted-cell", r.data.item_type));
+          tr.appendChild(h("td", "muted-cell", r.data.dosage || "—"));
+          otb.appendChild(tr);
+        }
+      });
+    }));
+    box.appendChild(h("div", "form-actions")).appendChild(close);
+    modal.appendChild(box);
+    modal.addEventListener("click", function (e) { if (e.target === modal) document.body.removeChild(modal); });
+    document.body.appendChild(modal);
   }
 
-  /* ---------- Appointments ---------- */
-  function renderAppts() {
-    var list = el("apptList");
-    DATA.appts.forEach(function (a) {
-      var li = h("li", "appt-item anim");
-      li.style.setProperty("--i", (i * 0.06) + "s");
-      li.appendChild(h("span", "appt-time", a.time));
-      var meta = h("div", "appt-meta");
-      meta.appendChild(h("span", "appt-patient", a.patient));
-      meta.appendChild(h("span", "appt-doctor", a.doctor));
-      li.appendChild(meta);
-      list.appendChild(li);
+  /* ==================================================== pharmacy */
+  function viewPharmacy() {
+    content.innerHTML = "";
+    var form = card("anim"); form.style.setProperty("--i", ".05s");
+    form.appendChild(cardHead("Add Stock Item", "Medicine inventory with batch and expiry"));
+    var f = document.createElement("div"); f.className = "form-grid";
+    f.appendChild(field("Name *", input("name", "text", "e.g. Amoxicillin 500mg")));
+    f.appendChild(field("Batch", input("batch", "text", "Batch no.")));
+    f.appendChild(field("Expiry", input("expiry", "date")));
+    f.appendChild(field("Stock Qty", input("stock_qty", "number", "0")));
+    f.appendChild(field("Unit Price", input("unit_price", "number", "0")));
+    var act = h("div", "form-actions"); f.appendChild(act);
+    form.appendChild(f);
+    content.appendChild(form);
+
+    var listCard = card("anim"); listCard.style.setProperty("--i", ".15s");
+    listCard.appendChild(cardHead("Pharmacy Stock", "Current inventory"));
+    listCard.appendChild(h("div", "table-wrap", ""));
+    content.appendChild(listCard);
+    var tbody = document.createElement("tbody");
+    listCard.querySelector(".table-wrap").appendChild(makeTable(["Name", "Batch", "Expiry", "Stock", "Price"], tbody));
+    renderPharmacy(tbody);
+
+    act.appendChild(btn("Add Stock", "btn-primary", function () {
+      var name = f.querySelector("[name=name]").value.trim();
+      if (!name) { toast("Name required", "err"); return; }
+      postJSON("/api/pharmacy/items", {
+        name: name, batch: f.querySelector("[name=batch]").value,
+        expiry: f.querySelector("[name=expiry]").value,
+        stock_qty: f.querySelector("[name=stock_qty]").value,
+        unit_price: f.querySelector("[name=unit_price]").value
+      }).then(function (r) {
+        if (r.ok) { toast("Stock item added"); renderPharmacy(tbody); }
+        else toast(r.data.error || "Failed", "err");
+      });
+    }));
+  }
+
+  function renderPharmacy(tbody) {
+    getJSON("/api/pharmacy/items").then(function (rows) {
+      tbody.innerHTML = "";
+      if (!rows.length) { tbody.appendChild(h("tr")).appendChild(h("td", "empty-row", "No stock. Add items above.")); return; }
+      rows.forEach(function (it, i) {
+        var tr = h("tr", "anim"); tr.style.setProperty("--i", (i * 0.04) + "s");
+        tr.appendChild(h("td", "patient-cell", it.name));
+        tr.appendChild(h("td", "muted-cell", it.batch || "—"));
+        tr.appendChild(h("td", "muted-cell", it.expiry || "—"));
+        var stockTd = h("td", "muted-cell", String(it.stock_qty));
+        if (it.stock_qty <= 5) stockTd.className = "muted-cell low-stock";
+        tr.appendChild(stockTd);
+        tr.appendChild(h("td", "muted-cell", money(it.unit_price)));
+        tbody.appendChild(tr);
+      });
     });
   }
 
-  /* ---------- Date ---------- */
+  /* ==================================================== billing */
+  function viewBilling() {
+    content.innerHTML = "";
+    var card1 = card("anim"); card1.style.setProperty("--i", ".05s");
+    card1.appendChild(cardHead("Create Bill", "Bill a patient for a visit"));
+    var f = document.createElement("div"); f.className = "form-grid";
+    f.appendChild(field("Patient *", select("patient", [["", "— select —"]])));
+    f.appendChild(field("Visit ID", input("visit_id", "number", "Visit id")));
+    f.appendChild(field("Total Amount", input("total", "number", "0")));
+    f.appendChild(field("Amount Paid", input("paid", "number", "0")));
+    f.appendChild(field("Status", select("status", [["unpaid", "Unpaid"], ["partial", "Partial"], ["paid", "Paid"]])));
+    var act = h("div", "form-actions"); f.appendChild(act);
+    card1.appendChild(f);
+    content.appendChild(card1);
+
+    var listCard = card("anim"); listCard.style.setProperty("--i", ".15s");
+    listCard.appendChild(cardHead("Bills", "Recent invoices"));
+    listCard.appendChild(h("div", "table-wrap", ""));
+    content.appendChild(listCard);
+    var tbody = document.createElement("tbody");
+    listCard.querySelector(".table-wrap").appendChild(makeTable(["Date", "Patient", "Visit", "Total", "Paid", "Status"], tbody));
+    renderBills(tbody);
+
+    fillPatientSelect(f.querySelector("[name=patient]"), function () {
+      act.innerHTML = "";
+      act.appendChild(btn("Create Bill", "btn-primary", function () {
+        var pid = parseInt(f.querySelector("[name=patient]").value, 10);
+        var vid = parseInt(f.querySelector("[name=visit_id]").value, 10);
+        if (!pid || !vid) { toast("Patient and Visit ID required", "err"); return; }
+        postJSON("/api/bills", {
+          visit_id: vid, patient_id: pid,
+          total: f.querySelector("[name=total]").value,
+          paid: f.querySelector("[name=paid]").value,
+          status: f.querySelector("[name=status]").value,
+          items: [{ description: "Consultation", amount: f.querySelector("[name=total]").value }]
+        }).then(function (r) {
+          if (r.ok) { toast("Bill created"); renderBills(tbody); }
+          else toast(r.data.error || "Failed", "err");
+        });
+      }));
+    });
+  }
+
+  function renderBills(tbody) {
+    getJSON("/api/bills").then(function (rows) {
+      tbody.innerHTML = "";
+      if (!rows.length) { tbody.appendChild(h("tr")).appendChild(h("td", "empty-row", "No bills yet.")); return; }
+      rows.forEach(function (b, i) {
+        var tr = h("tr", "anim"); tr.style.setProperty("--i", (i * 0.04) + "s");
+        tr.appendChild(h("td", "muted-cell", (b.created_at || "").slice(0, 10)));
+        tr.appendChild(h("td", "patient-cell", b.patient_name));
+        tr.appendChild(h("td", "muted-cell", b.visit_id));
+        tr.appendChild(h("td", "muted-cell", money(b.total)));
+        tr.appendChild(h("td", "muted-cell", money(b.paid)));
+        var st = h("td"); st.appendChild(h("span", "tag " + b.status, b.status));
+        tr.appendChild(st);
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  /* ==================================================== admissions / discharge */
+  function viewAdmissions() {
+    content.innerHTML = "";
+    var form = card("anim"); form.style.setProperty("--i", ".05s");
+    form.appendChild(cardHead("Admit Patient (IPD)", "Convert an OPD visit into an inpatient admission"));
+    var f = document.createElement("div"); f.className = "form-grid";
+    f.appendChild(field("Patient *", select("patient", [["", "— select —"]])));
+    f.appendChild(field("Visit ID *", input("visit_id", "number", "OPD visit id")));
+    f.appendChild(field("Ward", select("ward", [["", "—"], ["ICU", "ICU"], ["General", "General"], ["Maternity", "Maternity"], ["Private", "Private"]] )));
+    f.appendChild(field("Bed", input("bed", "text", "e.g. Bed 4")));
+    var act = h("div", "form-actions"); f.appendChild(act);
+    form.appendChild(f);
+    content.appendChild(form);
+
+    var listCard = card("anim"); listCard.style.setProperty("--i", ".15s");
+    listCard.appendChild(cardHead("Current Admissions", "Click Discharge to finalize with summary"));
+    listCard.appendChild(h("div", "table-wrap", ""));
+    content.appendChild(listCard);
+    var tbody = document.createElement("tbody");
+    listCard.querySelector(".table-wrap").appendChild(makeTable(["Patient", "MRN", "Ward", "Bed", "Status", "Action"], tbody));
+    renderAdmissions(tbody);
+
+    fillPatientSelect(f.querySelector("[name=patient]"), function () {
+      act.innerHTML = "";
+      act.appendChild(btn("Admit", "btn-primary", function () {
+        var pid = parseInt(f.querySelector("[name=patient]").value, 10);
+        var vid = parseInt(f.querySelector("[name=visit_id]").value, 10);
+        if (!pid || !vid) { toast("Patient and Visit ID required", "err"); return; }
+        postJSON("/api/admissions", {
+          visit_id: vid, ward: f.querySelector("[name=ward]").value,
+          bed: f.querySelector("[name=bed]").value
+        }).then(function (r) {
+          if (r.ok) { toast("Patient admitted"); renderAdmissions(tbody); }
+          else toast(r.data.error || "Failed", "err");
+        });
+      }));
+    });
+  }
+
+  function renderAdmissions(tbody) {
+    getJSON("/api/admissions").then(function (rows) {
+      tbody.innerHTML = "";
+      if (!rows.length) { tbody.appendChild(h("tr")).appendChild(h("td", "empty-row", "No admissions.")); return; }
+      rows.forEach(function (a, i) {
+        var tr = h("tr", "anim"); tr.style.setProperty("--i", (i * 0.04) + "s");
+        tr.appendChild(h("td", "patient-cell", a.patient_name));
+        tr.appendChild(h("td", "mrn", a.mrn));
+        tr.appendChild(h("td", "muted-cell", a.ward || "—"));
+        tr.appendChild(h("td", "muted-cell", a.bed || "—"));
+        var st = h("td"); st.appendChild(h("span", "tag " + (a.status === "admitted" ? "admitted" : "discharged"), a.status));
+        tr.appendChild(st);
+        var ad = h("td");
+        if (a.status === "admitted") {
+          ad.appendChild(btn("Discharge", "btn-sm", function () { dischargeDialog(a, tbody); }));
+        } else { ad.appendChild(h("span", "muted", "—")); }
+        tr.appendChild(ad);
+        tbody.appendChild(tr);
+      });
+    });
+  }
+
+  function dischargeDialog(a, tbody) {
+    var modal = h("div", "modal-backdrop");
+    var box = h("div", "modal");
+    box.appendChild(h("h3", null, "Discharge — " + a.patient_name));
+    box.appendChild(h("p", "muted", "Finalize the admission with a discharge summary. This marks the visit discharged and generates the IPD record."));
+    var sum = document.createElement("textarea");
+    sum.placeholder = "Discharge summary: condition on discharge, follow-up, medications...";
+    sum.className = "textarea";
+    box.appendChild(sum);
+    var act = h("div", "form-actions");
+    act.appendChild(btn("Confirm Discharge", "btn-primary", function () {
+      postJSON("/api/admissions/" + a.id + "/discharge", { summary: sum.value }).then(function (r) {
+        if (r.ok) { document.body.removeChild(modal); toast("Patient discharged — summary saved"); renderAdmissions(tbody); }
+        else toast(r.data.error || "Failed", "err");
+      });
+    }));
+    act.appendChild(btn("Cancel", "btn-secondary", function () { document.body.removeChild(modal); }));
+    box.appendChild(act);
+    modal.appendChild(box);
+    modal.addEventListener("click", function (e) { if (e.target === modal) document.body.removeChild(modal); });
+    document.body.appendChild(modal);
+  }
+
+  /* ==================================================== registers */
+  function viewRegisters() {
+    content.innerHTML = "";
+    var row = h("section", "grid-row row-charts");
+
+    var opd = card("anim"); opd.style.setProperty("--i", ".05s");
+    opd.appendChild(cardHead("OPD Register", "Auto-generated from OPD visits"));
+    opd.appendChild(h("div", "table-wrap", ""));
+    var otb = document.createElement("tbody");
+    opd.querySelector(".table-wrap").appendChild(makeTable(["Date", "MRN", "Patient", "Doctor", "Dept", "Diagnosis"], otb));
+    row.appendChild(opd);
+
+    var ipd = card("anim"); ipd.style.setProperty("--i", ".15s");
+    ipd.appendChild(cardHead("IPD Register", "Auto-generated from admissions"));
+    ipd.appendChild(h("div", "table-wrap", ""));
+    var itb = document.createElement("tbody");
+    ipd.querySelector(".table-wrap").appendChild(makeTable(["Admitted", "MRN", "Patient", "Ward", "Bed", "Status"], itb));
+    row.appendChild(ipd);
+    content.appendChild(row);
+
+    getJSON("/api/registers/opd").then(function (rows) {
+      rows.forEach(function (r) {
+        var tr = h("tr");
+        tr.appendChild(h("td", "muted-cell", (r.created_at || "").slice(0, 16)));
+        tr.appendChild(h("td", "mrn", r.mrn));
+        tr.appendChild(h("td", "patient-cell", r.name));
+        tr.appendChild(h("td", "muted-cell", r.doctor || "—"));
+        tr.appendChild(h("td", "muted-cell", r.department || "—"));
+        tr.appendChild(h("td", "muted-cell", r.diagnosis || "—"));
+        otb.appendChild(tr);
+      });
+    });
+    getJSON("/api/registers/ipd").then(function (rows) {
+      rows.forEach(function (r) {
+        var tr = h("tr");
+        tr.appendChild(h("td", "muted-cell", (r.admitted_at || "").slice(0, 16)));
+        tr.appendChild(h("td", "mrn", r.mrn));
+        tr.appendChild(h("td", "patient-cell", r.name));
+        tr.appendChild(h("td", "muted-cell", r.ward || "—"));
+        tr.appendChild(h("td", "muted-cell", r.bed || "—"));
+        var st = h("td"); st.appendChild(h("span", "tag " + (r.status === "admitted" ? "admitted" : "discharged"), r.status));
+        tr.appendChild(st);
+        itb.appendChild(tr);
+      });
+    });
+  }
+
+  /* ---------- shared builders ---------- */
+  function cardHead(title, sub) {
+    var head = h("div", "card-head");
+    var left = h("div");
+    left.appendChild(h("h3", null, title));
+    if (sub) left.appendChild(h("p", "card-sub", sub));
+    head.appendChild(left);
+    return head;
+  }
+  function makeTable(headers, tbody) {
+    var table = h("table", "table");
+    var thead = h("thead");
+    var tr = h("tr");
+    headers.forEach(function (hd) { tr.appendChild(h("th", null, hd)); });
+    thead.appendChild(tr);
+    table.appendChild(thead);
+    table.appendChild(tbody);
+    return table;
+  }
+  function fillPatientSelect(sel, cb) {
+    getJSON("/api/patients").then(function (rows) {
+      sel.innerHTML = "";
+      var op0 = h("option", null, "— select —"); op0.value = ""; sel.appendChild(op0);
+      rows.forEach(function (p) {
+        var op = h("option", null, p.name + " (" + p.mrn + ")");
+        op.value = p.id; sel.appendChild(op);
+      });
+      if (cb) cb();
+    });
+  }
+
+  /* ---------- router ---------- */
+  var VIEWS = {
+    dashboard: viewDashboard,
+    patients: viewPatients,
+    opd: viewOPD,
+    pharmacy: viewPharmacy,
+    billing: viewBilling,
+    admissions: viewAdmissions,
+    registers: viewRegisters
+  };
+
+  function route() {
+    var id = (location.hash || "#dashboard").slice(1);
+    if (!VIEWS[id]) id = "dashboard";
+    renderNav(id);
+    pageTitle.textContent = (MODULES.filter(function (m) { return m.id === id; })[0] || {}).label || "Dashboard";
+    content.innerHTML = "";
+    VIEWS[id]();
+  }
+
+  /* ---------- search (patients quick) ---------- */
+  document.getElementById("searchInput").addEventListener("input", function (e) {
+    var q = e.target.value.trim();
+    if (location.hash === "#patients" || location.hash === "") {
+      var tb = content.querySelector("tbody");
+      if (tb) renderPatientList(tb, q);
+    }
+  });
+
+  /* ---------- date + boot ---------- */
   function renderDate() {
     var d = new Date();
-    var months = ["January", "February", "March", "April", "May", "June",
-                  "July", "August", "September", "October", "November", "December"];
-    var days = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-    el("pageDate").textContent = days[d.getDay()] + ", " + d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
+    var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+    var days = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+    document.getElementById("pageDate").textContent =
+      days[d.getDay()] + ", " + d.getDate() + " " + months[d.getMonth()] + " " + d.getFullYear();
   }
 
-  /* ---------- Boot ---------- */
-  function boot() {
-    document.body.classList.add("js-anim");
-    renderDate();
-    renderKpis();
-    renderFlowChart();
-    renderOccupancy();
-    renderDonut();
-    renderPatients();
-    renderAppts();
-    el("searchInput").addEventListener("input", function (e) {
-      renderPatients(e.target.value);
-    });
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", boot);
-  } else {
-    boot();
-  }
+  window.addEventListener("hashchange", route);
+  renderDate();
+  route();
 })();
