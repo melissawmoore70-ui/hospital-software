@@ -1,0 +1,169 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MediCare HMS — Dashboard</title>
+  <meta name="description" content="Paperless hospital information system. Operations dashboard.">
+  <link rel="icon" type="image/svg+xml" href="assets/logo.svg">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <img class="brand-logo" src="assets/logo.svg" alt="MediCare HMS logo">
+      <div class="brand-text">
+        <span class="brand-name">MediCare</span>
+        <span class="brand-sub">Hospital System</span>
+      </div>
+    </div>
+
+    <nav class="nav" aria-label="Primary">
+      <span class="nav-label">Main Menu</span>
+      <a class="nav-item active" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Dashboard</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="8" r="3.4"/><path d="M3 20c.8-3.2 3-5 6-5s5.2 1.8 6 5"/><path d="M16 4.7a3.4 3.4 0 0 1 0 6.7"/><path d="M18.2 15.5c1.9.8 3 2.3 3.5 4.5"/></svg><span>OPD</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 18V7"/><path d="M3 12h18v6"/><path d="M3 15.5h18"/><path d="M21 12V9.5A2.5 2.5 0 0 0 18.5 7H13v5"/><path d="M3 18v2.5"/><path d="M21 18v2.5"/></svg><span>IPD</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l2.5 5 4-10 2.5 5h5"/></svg><span>Operation Theatre</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6"/><path d="M10 3v5.5L4.8 18.6A2 2 0 0 0 6.6 21.6h10.8a2 2 0 0 0 1.8-3L14 8.5V3"/><path d="M7.2 15h9.6"/></svg><span>Laboratory</span></a>
+
+      <span class="nav-label">Clinical</span>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M10.6 2.9 20.7 13a5.1 5.1 0 0 1-7.2 7.2L3.4 10.1a5.1 5.1 0 0 1 7.2-7.2z"/><path d="M8.6 8.6l6.8 6.8"/></svg><span>Pharmacy</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8V5a2 2 0 0 1 2-2h3"/><path d="M16 3h3a2 2 0 0 1 2 2v3"/><path d="M21 16v3a2 2 0 0 1-2 2h-3"/><path d="M8 21H5a2 2 0 0 1-2-2v-3"/><circle cx="12" cy="12" r="3.2"/></svg><span>Radiology</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 6.6 6 11a6 6 0 0 1-12 0c0-4.4 6-11 6-11z"/><path d="M9.5 14a2.5 2.5 0 0 0 2.5 2.5"/></svg><span>Blood Bank</span></a>
+
+      <span class="nav-label">Business</span>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3h14v18l-2-1.4-2 1.4-2-1.4-2 1.4-2-1.4-2 1.4L5 21z"/><path d="M9 8h6"/><path d="M9 12h6"/></svg><span>Billing and Cashier</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8.5 7.5h7"/><path d="M8.5 12h.01"/><path d="M12 12h.01"/><path d="M15.5 12h.01"/><path d="M8.5 16h.01"/><path d="M12 16h.01"/><path d="M15.5 16h.01"/></svg><span>Finance and Accounts</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="11" r="2.2"/><path d="M5.6 17c.7-1.9 2-2.9 3.4-2.9s2.7 1 3.4 2.9"/><path d="M15 9.5h4"/><path d="M15 13.5h4"/></svg><span>HR and Payroll</span></a>
+
+      <span class="nav-label">System</span>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7.5 3v5.2c0 4.6-3.1 8.1-7.5 9.8-4.4-1.7-7.5-5.2-7.5-9.8V6z"/><path d="M9.2 12l2 2 3.8-4"/></svg><span>Administration</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 21h18"/><path d="M6.5 21v-8"/><path d="M11 21V5"/><path d="M15.5 21v-11"/><path d="M20 21v-5"/></svg><span>Reports</span></a>
+      <a class="nav-item" href="#"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .34 1.87l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.7 1.7 0 0 0-1.87-.34 1.7 1.7 0 0 0-1.03 1.56V21a2 2 0 1 1-4 0v-.09a1.7 1.7 0 0 0-1.11-1.56 1.7 1.7 0 0 0-1.87.34l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.7 1.7 0 0 0 4.6 15a1.7 1.7 0 0 0-1.56-1.03H3a2 2 0 1 1 0-4h.09A1.7 1.7 0 0 0 4.65 8.9a1.7 1.7 0 0 0-.34-1.87l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.7 1.7 0 0 0 1.87.34h.01a1.7 1.7 0 0 0 1.03-1.56V3a2 2 0 1 1 4 0v.09a1.7 1.7 0 0 0 1.03 1.56h.01a1.7 1.7 0 0 0 1.87-.34l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.7 1.7 0 0 0-.34 1.87v.01a1.7 1.7 0 0 0 1.56 1.03H21a2 2 0 1 1 0 4h-.09a1.7 1.7 0 0 0-1.51 1.03z"/></svg><span>Settings</span></a>
+    </nav>
+
+    <div class="sidebar-foot">
+      <div class="user-card">
+        <span class="avatar">SA</span>
+        <div class="user-meta">
+          <span class="user-name">Dr. S. Ahmed</span>
+          <span class="user-role">Administrator</span>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <header class="topbar">
+      <div class="topbar-left">
+        <h1 class="page-title">Operations Dashboard</h1>
+        <span class="page-date" id="pageDate"></span>
+      </div>
+      <div class="topbar-right">
+        <label class="search">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="searchInput" type="text" placeholder="Search patient, MRN or doctor" autocomplete="off">
+        </label>
+        <button class="icon-btn" type="button" aria-label="Notifications">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8.5-3 8.5h18S18 15 18 8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg>
+          <span class="badge">4</span>
+        </button>
+        <button class="btn btn-primary" type="button"><span class="plus">+</span> New Admission</button>
+      </div>
+    </header>
+
+    <div class="content">
+
+      <!-- KPI row -->
+      <section class="kpi-grid" id="kpiGrid" aria-label="Key indicators"></section>
+
+      <!-- Patient flow + bed occupancy -->
+      <section class="grid-row row-charts">
+        <div class="card chart-card">
+          <div class="card-head">
+            <div>
+              <h3>Patient Flow</h3>
+              <p class="card-sub">OPD vs IPD — last 7 days</p>
+            </div>
+            <div class="legend">
+              <span class="legend-item"><i class="dot" style="background:#14b8a6"></i>OPD</span>
+              <span class="legend-item"><i class="dot" style="background:#38bdf8"></i>IPD</span>
+            </div>
+          </div>
+          <div class="chart-wrap" id="flowChart"></div>
+        </div>
+
+        <div class="card occupancy-card">
+          <div class="card-head">
+            <div>
+              <h3>Bed Occupancy</h3>
+              <p class="card-sub">Ward-wise utilization</p>
+            </div>
+            <span class="pill" id="occupancyPill">80%</span>
+          </div>
+          <div class="occupancy-total">
+            <span class="big" id="bedsOccupied">0</span>
+            <span class="muted">of <span id="bedsTotal">197</span> beds occupied</span>
+          </div>
+          <div class="ward-list" id="wardList"></div>
+        </div>
+      </section>
+
+      <!-- Revenue + recent patients -->
+      <section class="grid-row row-revenue">
+        <div class="card donut-card">
+          <div class="card-head">
+            <div>
+              <h3>Revenue by Department</h3>
+              <p class="card-sub">Today, in PKR thousands</p>
+            </div>
+          </div>
+          <div class="donut-wrap">
+            <div id="donutChart"></div>
+            <ul class="donut-legend" id="donutLegend"></ul>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <div class="card-head">
+            <div>
+              <h3>Recent Patients</h3>
+              <p class="card-sub">Latest registrations and movements</p>
+            </div>
+            <a class="link" href="#">View all</a>
+          </div>
+          <div class="table-wrap">
+            <table class="table" id="patientTable">
+              <thead>
+                <tr><th>MRN</th><th>Patient</th><th>Department</th><th>Doctor</th><th>Status</th></tr>
+              </thead>
+              <tbody></tbody>
+            </table>
+            <p class="empty-row" id="emptyRow" hidden>No patients match your search.</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Appointments -->
+      <section class="card appt-card">
+        <div class="card-head">
+          <div>
+            <h3>Today's Appointments</h3>
+            <p class="card-sub">Outpatient schedule</p>
+          </div>
+          <a class="link" href="#">Full schedule</a>
+        </div>
+        <ul class="appt-list" id="apptList"></ul>
+      </section>
+
+      <footer class="foot">MediCare HMS — Dashboard module. Paperless hospital platform, Phase 1.</footer>
+    </div>
+  </main>
+</div>
+<script src="js/app.js"></script>
+</body>
+</html>
