@@ -14,23 +14,25 @@ This repository currently ships the **dashboard module**: a self-contained, depe
 
 ```
 hospital-software/
-├── dashboard/            # Current deliverable
-│   ├── index.html        # Dashboard markup
-│   ├── assets/           # Logo and static assets
-│   ├── css/style.css     # Theme and layout
-│   └── js/app.js         # Rendering logic and placeholder data
+├── index.html        # Dashboard markup (open directly in a browser)
+├── assets/           # Logo and static assets
+│   └── logo.svg
+├── css/
+│   └── style.css     # Theme and layout
+├── js/
+│   └── app.js        # Rendering logic and placeholder data
 └── README.md
 ```
 
 ## Running the dashboard
 
-No build step and no dependencies. Either open `dashboard/index.html` directly in a browser, or serve the repository:
+No build step and no dependencies. Either open `index.html` directly in a browser, or serve the repository:
 
 ```
 python3 -m http.server 8080
 ```
 
-Then open `http://localhost:8080/dashboard/`.
+Then open `http://localhost:8080/`.
 
 ## Design notes
 
