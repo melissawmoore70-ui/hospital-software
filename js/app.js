@@ -92,6 +92,8 @@
       var delta = h("div", "kpi-delta " + k.dir);
       delta.textContent = (k.dir === "up" ? "▲ " : k.dir === "down" ? "▼ " : "• ") + k.delta;
       card.appendChild(delta);
+      card.classList.add("anim");
+      card.style.setProperty("--i", (i * 0.06) + "s");
       grid.appendChild(card);
     });
   }
@@ -117,12 +119,12 @@
       var line = document.createElementNS("http://www.w3.org/2000/svg", "line");
       line.setAttribute("x1", padL); line.setAttribute("x2", W - padR);
       line.setAttribute("y1", y); line.setAttribute("y2", y);
-      line.setAttribute("stroke", "rgba(138,152,184,0.18)");
+      line.setAttribute("stroke", "rgba(100,116,139,0.16)");
       svg.appendChild(line);
       var lab = document.createElementNS("http://www.w3.org/2000/svg", "text");
       lab.setAttribute("x", padL - 8); lab.setAttribute("y", y + 4);
       lab.setAttribute("text-anchor", "end");
-      lab.setAttribute("fill", "#8a98b8");
+      lab.setAttribute("fill", "#94a3b8");
       lab.setAttribute("font-size", "10");
       lab.textContent = yVal;
       svg.appendChild(lab);
@@ -137,20 +139,24 @@
       bar1.setAttribute("x", cx - barW - 4); bar1.setAttribute("y", padT + innerH - h1);
       bar1.setAttribute("width", barW); bar1.setAttribute("height", h1);
       bar1.setAttribute("rx", 4);
-      bar1.setAttribute("fill", "#14b8a6");
+      bar1.setAttribute("fill", "#0ea5e9");
+      bar1.classList.add("grow-bar");
+      bar1.style.setProperty("--d", (i * 0.08 + 0.1) + "s");
       svg.appendChild(bar1);
 
       var bar2 = document.createElementNS("http://www.w3.org/2000/svg", "rect");
       bar2.setAttribute("x", cx + 4); bar2.setAttribute("y", padT + innerH - h2);
       bar2.setAttribute("width", barW); bar2.setAttribute("height", h2);
       bar2.setAttribute("rx", 4);
-      bar2.setAttribute("fill", "#38bdf8");
+      bar2.setAttribute("fill", "#7dd3fc");
+      bar2.classList.add("grow-bar");
+      bar2.style.setProperty("--d", (i * 0.08 + 0.15) + "s");
       svg.appendChild(bar2);
 
       var xl = document.createElementNS("http://www.w3.org/2000/svg", "text");
       xl.setAttribute("x", cx); xl.setAttribute("y", H - 10);
       xl.setAttribute("text-anchor", "middle");
-      xl.setAttribute("fill", "#8a98b8");
+      xl.setAttribute("fill", "#94a3b8");
       xl.setAttribute("font-size", "11");
       xl.textContent = day;
       svg.appendChild(xl);
@@ -172,10 +178,17 @@
       top.appendChild(h("span", "pct", pct + "%"));
       var bar = h("div", "bar" + (pct >= 90 ? " high" : ""));
       var fill = document.createElement("i");
-      fill.style.width = pct + "%";
+      fill.style.width = "0%";
       bar.appendChild(fill);
       row.appendChild(top); row.appendChild(bar);
+      row.classList.add("anim");
+      row.style.setProperty("--i", (i * 0.08) + "s");
       list.appendChild(row);
+      (function (f, p) {
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () { f.style.width = p + "%"; });
+        });
+      })(fill, pct);
     });
     var pctAll = Math.round((occupied / total) * 100);
     el("bedsOccupied").textContent = occupied;
@@ -186,7 +199,7 @@
   /* ---------- Revenue donut ---------- */
   function renderDonut() {
     var total = DATA.revenue.reduce(function (s, r) { return s + r.value; }, 0);
-    var colors = ["#14b8a6", "#38bdf8", "#818cf8", "#fbbf24"];
+    var colors = ["#0ea5e9", "#38bdf8", "#60a5fa", "#7dd3fc"];
     var R = 72, r = 46, cx = 85, cy = 85;
     var svgNS = "http://www.w3.org/2000/svg";
     var svg = document.createElementNS(svgNS, "svg");
@@ -206,22 +219,27 @@
       var path = document.createElementNS(svgNS, "path");
       path.setAttribute("d", d);
       path.setAttribute("fill", colors[i]);
+      path.classList.add("donut-seg");
+      path.style.setProperty("--d", (i * 0.1) + "s");
       svg.appendChild(path);
       angle = a2;
     });
     var center = document.createElementNS(svgNS, "text");
     center.setAttribute("x", cx); center.setAttribute("y", cy - 6);
     center.setAttribute("text-anchor", "middle");
-    center.setAttribute("fill", "#e8edf7");
+    center.setAttribute("fill", "#0f172a");
     center.setAttribute("font-size", "15");
     center.setAttribute("font-weight", "700");
+    center.classList.add("donut-center");
     center.textContent = "PKR " + (total / 1000).toFixed(1) + "M";
     svg.appendChild(center);
     var center2 = document.createElementNS(svgNS, "text");
     center2.setAttribute("x", cx); center2.setAttribute("y", cy + 12);
     center2.setAttribute("text-anchor", "middle");
-    center2.setAttribute("fill", "#8a98b8");
+    center2.setAttribute("fill", "#64748b");
     center2.setAttribute("font-size", "9.5");
+    center2.classList.add("donut-center");
+    center2.style.setProperty("animation-delay", "0.65s");
     center2.textContent = "TODAY";
     svg.appendChild(center2);
 
@@ -250,6 +268,8 @@
     DATA.patients.forEach(function (p) {
       if (q && (p.mrn + " " + p.name + " " + p.dept + " " + p.doctor).toLowerCase().indexOf(q) === -1) return;
       var tr = document.createElement("tr");
+      tr.classList.add("anim");
+      tr.style.setProperty("--i", (shown * 0.05) + "s");
       tr.appendChild(h("td", "mrn", p.mrn));
       tr.appendChild(h("td", "patient-cell", p.name));
       tr.appendChild(h("td", "muted-cell", p.dept));
@@ -267,7 +287,8 @@
   function renderAppts() {
     var list = el("apptList");
     DATA.appts.forEach(function (a) {
-      var li = h("li", "appt-item");
+      var li = h("li", "appt-item anim");
+      li.style.setProperty("--i", (i * 0.06) + "s");
       li.appendChild(h("span", "appt-time", a.time));
       var meta = h("div", "appt-meta");
       meta.appendChild(h("span", "appt-patient", a.patient));
@@ -288,6 +309,7 @@
 
   /* ---------- Boot ---------- */
   function boot() {
+    document.body.classList.add("js-anim");
     renderDate();
     renderKpis();
     renderFlowChart();
