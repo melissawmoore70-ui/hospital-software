@@ -6,52 +6,42 @@
 (function () {
   "use strict";
 
-  /* ---------- Placeholder data ---------- */
+  /* ---------- Placeholder data (minimal) ---------- */
   var DATA = {
-    days: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+    days: ["Mon", "Tue", "Wed", "Thu", "Fri"],
     flow: {
-      opd: [208, 224, 231, 245, 262, 186, 148],
-      ipd: [22, 25, 24, 28, 31, 33, 35]
+      opd: [212, 228, 236, 251, 268],
+      ipd: [24, 26, 25, 29, 32]
     },
     revenue: [
       { name: "OPD", value: 412 },
       { name: "Pharmacy", value: 296 },
-      { name: "Laboratory", value: 184 },
       { name: "IPD", value: 358 }
     ],
     wards: [
       { name: "ICU", occupied: 16, total: 20 },
       { name: "General Ward", occupied: 71, total: 80 },
-      { name: "Maternity", occupied: 24, total: 40 },
-      { name: "Paediatrics", occupied: 21, total: 30 },
-      { name: "Private Rooms", occupied: 15, total: 27 }
+      { name: "Maternity", occupied: 24, total: 40 }
     ],
     kpis: [
-      { label: "Patients Today", value: "1,247", icon: icUser, bar: "var(--accent)", soft: "var(--teal-soft)",
-        delta: "+8.2% vs yesterday", dir: "up" },
-      { label: "IPD Admissions", value: "35", icon: icBed, bar: "var(--accent-2)", soft: "var(--sky-soft)",
-        delta: "+6 admissions", dir: "up" },
-      { label: "Today's Revenue", value: "PKR 1.24M", icon: icBill, bar: "var(--ok)", soft: "rgba(52,211,153,0.14)",
-        delta: "+11.4% vs yesterday", dir: "up" },
-      { label: "Bed Occupancy", value: "80%", icon: icChart, bar: "var(--warn)", soft: "rgba(251,191,36,0.14)",
-        delta: "41 beds free", dir: "flat" }
+      { label: "Patients Today", value: "1,247", icon: icUser, bar: "var(--accent)", soft: "var(--accent-soft)",
+        delta: "+8.2%", dir: "up" },
+      { label: "IPD Admissions", value: "35", icon: icBed, bar: "var(--accent-2)", soft: "var(--accent-soft)",
+        delta: "+6", dir: "up" },
+      { label: "Revenue", value: "PKR 1.24M", icon: icBill, bar: "var(--ok)", soft: "rgba(16,185,129,0.14)",
+        delta: "+11.4%", dir: "up" },
+      { label: "Bed Occupancy", value: "80%", icon: icChart, bar: "var(--warn)", soft: "rgba(245,158,11,0.14)",
+        delta: "41 free", dir: "flat" }
     ],
     patients: [
-      { mrn: "MRN-2025-10431", name: "Ayesha Khan", dept: "OPD", doctor: "Dr. N. Zafar", status: "in-opd" },
-      { mrn: "MRN-2025-10430", name: "Umar Farooq", dept: "IPD · Ward 4", doctor: "Dr. S. Ahmed", status: "admitted" },
-      { mrn: "MRN-2025-10429", name: "Sana Malik", dept: "Laboratory", doctor: "Dr. R. Iqbal", status: "pending" },
-      { mrn: "MRN-2025-10428", name: "Bilal Ahmed", dept: "OPD", doctor: "Dr. K. Anwar", status: "in-opd" },
-      { mrn: "MRN-2025-10427", name: "Fatima Riaz", dept: "Maternity", doctor: "Dr. A. Hussain", status: "admitted" },
-      { mrn: "MRN-2025-10426", name: "Hamza Rashid", dept: "IPD · Ward 2", doctor: "Dr. M. Yousuf", status: "discharged" },
-      { mrn: "MRN-2025-10425", name: "Iqra Naqvi", dept: "Radiology", doctor: "Dr. T. Saleem", status: "pending" }
+      { mrn: "MRN-10431", name: "Ayesha Khan", dept: "OPD", doctor: "Dr. N. Zafar", status: "in-opd" },
+      { mrn: "MRN-10430", name: "Umar Farooq", dept: "IPD · Ward 4", doctor: "Dr. S. Ahmed", status: "admitted" },
+      { mrn: "MRN-10429", name: "Sana Malik", dept: "Laboratory", doctor: "Dr. R. Iqbal", status: "pending" }
     ],
     appts: [
       { time: "08:30", patient: "Sana Malik", doctor: "Dr. N. Zafar — Cardiology" },
       { time: "09:15", patient: "Bilal Ahmed", doctor: "Dr. K. Anwar — Orthopaedics" },
-      { time: "10:00", patient: "Ayesha Khan", doctor: "Dr. R. Iqbal — General" },
-      { time: "11:20", patient: "Usman Ghani", doctor: "Dr. S. Ahmed — Internal" },
-      { time: "13:45", patient: "Amna Latif", doctor: "Dr. A. Hussain — Obs/Gyn" },
-      { time: "15:30", patient: "Zeeshan Ali", doctor: "Dr. T. Saleem — Neurology" }
+      { time: "10:00", patient: "Ayesha Khan", doctor: "Dr. R. Iqbal — General" }
     ]
   };
 
